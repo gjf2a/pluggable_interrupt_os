@@ -2,7 +2,7 @@
 name = "pluggable_interrupt_os"
 version = "0.5.4"
 authors = ["gjf2a <ferrer@hendrix.edu>"]
-edition = "2021"
+edition = "2024"
 license = "MIT"
 description = "Enables user to create a simple x86 OS by supplying interrupt handlers"
 readme = "README.md"
@@ -12,15 +12,13 @@ categories = ["no-std", "hardware-support"]
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [dependencies]
-bootloader = "0.9.31" # Can't upgrade to 0.11 - would require fundamental change to the library, as the VGA buffer is no longer supported.
+bootloader = "0.9.35" # Can't upgrade to 0.11 - would require fundamental change to the library, as the VGA buffer is no longer supported.
 volatile = "0.3" # Can't upgrade to 0.6; I got it to compile, but the runtime behavior was bizarre.
 spin = "0.9.8"
 x86_64 = "0.15.2"
 uart_16550 = "0.3.2"
 pic8259 = "0.11.0"
-pc-keyboard = "0.8.0"
-
-no-panic = "0.1.35" # An experiment
+pc-keyboard = "0.8.0" # Can't upgrade to 0.9.0; significant API changes
 
 [dependencies.lazy_static]
 version = "1.0"

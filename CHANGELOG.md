@@ -1,3 +1,10 @@
+# **0.5.4 - 2026-11-27 **
+  * Updated to Rust 2024 edition
+  * Removed no-panic, which caused more problems than it solved
+  * Suppressed future incompatibility warnings
+    * These originate with issues in the core Rust libraries
+  * Added `rust-toolchain.toml` to pin nightly version to `nightly-2026-11-25`.
+    * We can continue to upgrade this as long as future versions still work.
 # **0.5.3 - 2025-3-7 **
   * Updated `pluggable_interrupt_template` documentation.
 # **0.5.2 - 2025-3-7 **
