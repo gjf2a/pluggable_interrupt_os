@@ -1,3 +1,6 @@
+# **0.5.6 - 2026-12-21 **
+  * Updated spin to 0.12.3
+  * Removed ghost hunter reference from lib.rs documentation.
 # **0.5.5 - 2026-12-21 **
   * Updated README.md to be consistent with updated `pluggable_interrupt_template` repository 
 # **0.5.4 - 2026-11-27 **

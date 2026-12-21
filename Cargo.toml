@@ -1,6 +1,6 @@
 [package]
 name = "pluggable_interrupt_os"
-version = "0.5.5"
+version = "0.5.6"
 authors = ["gjf2a <ferrer@hendrix.edu>"]
 edition = "2024"
 license = "MIT"
