@@ -46,8 +46,15 @@ Here is a very basic example (found in `main.rs` in this crate):
 #![no_std]
 #![no_main]
 
+mod serial;
+mod vga_buffer;
+
 use pc_keyboard::DecodedKey;
 use pluggable_interrupt_os::HandlerTable;
+
+fn start() {
+    println!("Hello, world!");
+}
 
 fn tick() {
     print!(".");
@@ -60,11 +67,12 @@ fn key(key: DecodedKey) {
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn _start() -> ! {
     HandlerTable::new()
         .keyboard(key)
         .timer(tick)
+        .startup(start)
         .start()
 }
 ```
