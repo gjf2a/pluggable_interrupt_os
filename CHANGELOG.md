@@ -1,3 +1,5 @@
+# **0.5.5 - 2026-12-21 **
+  * Updated README.md to be consistent with updated `pluggable_interrupt_template` repository 
 # **0.5.4 - 2026-11-27 **
   * Updated to Rust 2024 edition
   * Removed no-panic, which caused more problems than it solved

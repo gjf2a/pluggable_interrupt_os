@@ -96,45 +96,30 @@ Here is its [`main.rs`](https://github.com/gjf2a/pluggable_interrupt_template/bl
 #![no_std]
 #![no_main]
 
-use crossbeam::atomic::AtomicCell;
+use core::cell::RefCell;
 use pc_keyboard::DecodedKey;
-use pluggable_interrupt_os::{vga_buffer::clear_screen, HandlerTable};
+use pluggable_interrupt_os::{HandlerTable, vga_buffer::clear_screen};
 use pluggable_interrupt_template::LetterMover;
+use spin::{LazyLock, Mutex};
 
-#[no_mangle]
+static KERNEL: LazyLock<Mutex<RefCell<LetterMover>>> =
+    LazyLock::new(|| Mutex::new(RefCell::new(LetterMover::default())));
+
+#[unsafe(no_mangle)]
 pub extern "C" fn _start() -> ! {
     HandlerTable::new()
         .keyboard(key)
         .timer(tick)
         .startup(startup)
-        .cpu_loop(cpu_loop)
         .start()
 }
 
-static LAST_KEY: AtomicCell<Option<DecodedKey>> = AtomicCell::new(None);
-static TICKED: AtomicCell<bool> = AtomicCell::new(false);
-
-fn cpu_loop() -> ! {
-    let mut kernel = LetterMover::default();
-    loop {
-        if let Ok(_) = TICKED.compare_exchange(true, false) {
-            kernel.tick();
-        }
-        
-        if let Ok(k) = LAST_KEY.fetch_update(|k| if k.is_some() {Some(None)} else {None}) {
-            if let Some(k) = k {
-                kernel.key(k);
-            }
-        }
-    }
-}
-
 fn key(key: DecodedKey) {
-    LAST_KEY.store(Some(key));
+    KERNEL.lock().borrow_mut().key(key);
 }
 
 fn tick() {
-    TICKED.store(true);
+    KERNEL.lock().borrow_mut().tick();
 }
 
 fn startup() {
@@ -142,11 +127,9 @@ fn startup() {
 }
 ```
 
-The code contained in the `cpu_loop()` function executes whenever interrupts are not triggered. Within that function is an instance of the [`LetterMover`](https://github.com/gjf2a/pluggable_interrupt_template/blob/master/src/lib.rs) `struct` that represents the application state. 
+I created the `LetterMover` struct to represent the application state. It is wrapped in a `Mutex` and initialized using `LazyLock` to ensure safe access. (Both `Mutex` and `LazyLock` are imported from the [`spin`](https://crates.io/crates/spin) crate.) I recommend this design pattern for writing nearly any nontrivial program.
 
-To ensure safe concurrent updates, communication between the interrupt handlers and the main loop is mediated by `AtomicCell` objects (from the [`crossbeam`](https://crates.io/crates/crossbeam) crate). 
-
-The **key()** function updates the `LAST_KEY` variable, which tracks the most recent detected keypress. The **tick()** function sets the `TICKED` flag. In both cases, the main loop observes the signal given by the interrupt handler, resets the appropriate `AtomicCell` variable, and takes the appropriate action.
+The `tick()` function calls the `LetterMover::tick()` method after unlocking the object. Similarly, the `key()` function calls the `LetterMover::key()` method, again after unlocking the object.
 
 Here is the rest of its code, found in its [`lib.rs`](https://github.com/gjf2a/pluggable_interrupt_template/blob/master/src/lib.rs) file:
 ```
@@ -155,18 +138,12 @@ Here is the rest of its code, found in its [`lib.rs`](https://github.com/gjf2a/p
 use num::Integer;
 use pc_keyboard::{DecodedKey, KeyCode};
 use pluggable_interrupt_os::vga_buffer::{
-    is_drawable, plot, Color, ColorCode, BUFFER_HEIGHT, BUFFER_WIDTH,
+    BUFFER_HEIGHT, BUFFER_WIDTH, Color, ColorCode, is_drawable, plot,
 };
 
-use core::{
-    clone::Clone,
-    cmp::{min, Eq, PartialEq},
-    iter::Iterator,
-    marker::Copy,
-    prelude::rust_2024::derive,
-};
+use core::{cmp::min, iter::Iterator};
 
-#[derive(Copy, Clone, Eq, PartialEq)]
+#[derive(Copy, Clone)]
 pub struct LetterMover {
     letters: [char; BUFFER_WIDTH],
     num_letters: usize,
